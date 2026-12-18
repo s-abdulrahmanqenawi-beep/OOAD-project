@@ -1,5 +1,4 @@
 package model;
-package model;
 
 public class Equipment {
     private int equipmentId;
