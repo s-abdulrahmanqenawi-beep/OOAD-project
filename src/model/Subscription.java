@@ -11,33 +11,49 @@ public class Subscription {
 
     private int subscriptionId;
     private Member member;
-    private String planName;
-    private double price;
+    private MembershipPlan plan;
     private LocalDate startDate;
     private LocalDate endDate;
     private Status status;
+    private boolean autoRenew;
+    private Payment payment;
 
-    public Subscription(int subscriptionId, Member member, String planName, double price, int durationMonths) {
+    public Subscription(int subscriptionId, Member member, MembershipPlan plan,
+            LocalDate startDate, Payment payment) {
         this.subscriptionId = subscriptionId;
         this.member = member;
-        this.planName = planName;
-        this.price = price;
-        this.startDate = LocalDate.now();
-        this.endDate = startDate.plusMonths(durationMonths);
+        this.plan = plan;
+        this.startDate = startDate;
+        this.endDate = startDate.plusMonths(plan.getDurationMonths());
         this.status = Status.ACTIVE;
-        member.setActiveSubscription(true);
+        this.autoRenew = true;
+        this.payment = payment;
+    }
+
+    public void checkExpiration() {
+        if (status == Status.ACTIVE && LocalDate.now().isAfter(endDate)) {
+            this.status = Status.EXPIRED;
+            this.autoRenew = false;
+        }
+    }
+
+    public boolean isActive() {
+        checkExpiration();
+        return this.status == Status.ACTIVE;
+    }
+
+    public void renew(Payment renewalPayment) {
+        checkExpiration();
+        LocalDate baseDate = endDate.isAfter(LocalDate.now()) ? endDate : LocalDate.now();
+        this.endDate = baseDate.plusMonths(plan.getDurationMonths());
+        this.status = Status.ACTIVE;
+        this.autoRenew = true;
+        this.payment = renewalPayment;
     }
 
     public void cancel() {
         this.status = Status.CANCELLED;
-        this.member.setActiveSubscription(false);
-    }
-
-    public void checkExpiration() {
-        if (LocalDate.now().isAfter(endDate) && status == Status.ACTIVE) {
-            this.status = Status.EXPIRED;
-            this.member.setActiveSubscription(false);
-        }
+        this.autoRenew = false;
     }
 
     public int getSubscriptionId() {
@@ -48,12 +64,16 @@ public class Subscription {
         return member;
     }
 
+    public MembershipPlan getPlan() {
+        return plan;
+    }
+
     public String getPlanName() {
-        return planName;
+        return plan.getPlanName();
     }
 
     public double getPrice() {
-        return price;
+        return plan.getPrice();
     }
 
     public LocalDate getStartDate() {
@@ -66,5 +86,21 @@ public class Subscription {
 
     public Status getStatus() {
         return status;
+    }
+
+    public boolean isAutoRenew() {
+        return autoRenew;
+    }
+
+    public Payment getPayment() {
+        return payment;
+    }
+
+    @Override
+    public String toString() {
+        checkExpiration();
+        return "Sub #" + subscriptionId + " | " + plan.getPlanName()
+                + " | " + startDate + " -> " + endDate
+                + " | " + status + " | Auto-Renew: " + (autoRenew ? "ON" : "OFF");
     }
 }

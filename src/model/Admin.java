@@ -3,8 +3,9 @@ package model;
 public class Admin extends User {
     private String adminLevel;
 
-    public Admin(int userId, String name, String email, String password, String adminLevel) {
-        super(userId, name, email, password, Role.ADMIN);
+    public Admin(int userId, String fullName, String email, String phone,
+            String rawPassword, String adminLevel) {
+        super(userId, fullName, email, phone, rawPassword, Role.ADMIN);
         this.adminLevel = adminLevel;
     }
 
@@ -12,8 +13,18 @@ public class Admin extends User {
         return adminLevel;
     }
 
+    public void setAdminLevel(String adminLevel) {
+        this.adminLevel = adminLevel;
+    }
+
     @Override
     public String getUserSummary() {
-        return "Admin: " + name + " | Level: " + adminLevel;
+        return "[ADMIN] " + fullName + " | Level: " + adminLevel
+                + " | Email: " + email + " | Phone: " + phone;
+    }
+
+    @Override
+    public String toString() {
+        return fullName + " (" + adminLevel + ")";
     }
 }

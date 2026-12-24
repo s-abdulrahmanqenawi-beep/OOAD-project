@@ -1,7 +1,10 @@
 package model;
 
-import java.time.LocalDateTime;
+import java.time.Duration;
+import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 public class Booking {
@@ -15,53 +18,86 @@ public class Booking {
     private int bookingId;
     private Member member;
     private Court court;
-    private LocalDateTime dateTime;
-    private int durationHours;
+    private LocalDate bookingDate;
+    private LocalTime startTime;
+    private LocalTime endTime;
     private Status status;
-    private List<Equipment> rentedEquipment;
+    private List<EquipmentRental> rentedEquipment;
+    private double totalFee;
+    private Payment payment;
 
-    public Booking(int bookingId, Member member, Court court, LocalDateTime dateTime, int durationHours) {
+    public Booking(int bookingId, Member member, Court court,
+            LocalDate bookingDate, LocalTime startTime, LocalTime endTime) {
         this.bookingId = bookingId;
         this.member = member;
         this.court = court;
-        this.dateTime = dateTime;
-        this.durationHours = durationHours;
+        this.bookingDate = bookingDate;
+        this.startTime = startTime;
+        this.endTime = endTime;
         this.status = Status.PENDING;
-        this.rentedEquipment = new ArrayList<>();
+        this.rentedEquipment = new ArrayList<EquipmentRental>();
+        this.totalFee = calculateTotalFee();
     }
 
-    public void addEquipment(Equipment equipment) {
-        if (equipment.rent(1)) {
-            rentedEquipment.add(equipment);
+    public boolean addEquipmentRental(Equipment equipment, int quantity) {
+        if (equipment != null && equipment.rent(quantity)) {
+            rentedEquipment.add(new EquipmentRental(equipment, quantity));
+            this.totalFee = calculateTotalFee();
+            return true;
         }
+        return false;
     }
 
-    public double calculateTotalCost() {
-        double total = court.getHourlyRate() * durationHours;
-        for (Equipment eq : rentedEquipment) {
-            total += eq.getRentalPrice();
+    public double calculateTotalFee() {
+        double hours = Duration.between(startTime, endTime).toMinutes() / 60.0;
+        double total = hours * court.getHourlyRate();
+        for (EquipmentRental rental : rentedEquipment) {
+            total += rental.getSubTotal();
         }
-        return total;
+        this.totalFee = Math.round(total * 100.0) / 100.0;
+        return this.totalFee;
     }
 
-    public void confirm() {
+    public boolean overlaps(LocalDate date, LocalTime start, LocalTime end) {
+        if (status == Status.CANCELLED || status == Status.COMPLETED) {
+            return false;
+        }
+        return this.bookingDate.equals(date)
+                && this.startTime.isBefore(end)
+                && start.isBefore(this.endTime);
+    }
+
+    public void confirmBooking(Payment payment) {
+        this.payment = payment;
         this.status = Status.CONFIRMED;
-        this.court.setStatus(Court.Status.RESERVED);
     }
 
-    public void complete() {
-        this.status = Status.COMPLETED;
-        this.court.setStatus(Court.Status.AVAILABLE);
-        for (Equipment eq : rentedEquipment) {
-            eq.returnEquipment(1);
+    public void reschedule(LocalDate newDate, LocalTime newStart, LocalTime newEnd) {
+        this.bookingDate = newDate;
+        this.startTime = newStart;
+        this.endTime = newEnd;
+        this.totalFee = calculateTotalFee();
+    }
+
+    public void completeBooking() {
+        if (status == Status.CANCELLED || status == Status.COMPLETED) {
+            return;
         }
+        this.status = Status.COMPLETED;
+        returnAllEquipment();
     }
 
-    public void cancel() {
+    public void cancelBooking() {
+        if (status == Status.CANCELLED || status == Status.COMPLETED) {
+            return;
+        }
         this.status = Status.CANCELLED;
-        this.court.setStatus(Court.Status.AVAILABLE);
-        for (Equipment eq : rentedEquipment) {
-            eq.returnEquipment(1);
+        returnAllEquipment();
+    }
+
+    private void returnAllEquipment() {
+        for (EquipmentRental rental : rentedEquipment) {
+            rental.getEquipment().returnEquipment(rental.getQuantity());
         }
     }
 
@@ -77,19 +113,38 @@ public class Booking {
         return court;
     }
 
-    public LocalDateTime getDateTime() {
-        return dateTime;
+    public LocalDate getBookingDate() {
+        return bookingDate;
     }
 
-    public int getDurationHours() {
-        return durationHours;
+    public LocalTime getStartTime() {
+        return startTime;
+    }
+
+    public LocalTime getEndTime() {
+        return endTime;
     }
 
     public Status getStatus() {
         return status;
     }
 
-    public List<Equipment> getRentedEquipment() {
-        return rentedEquipment;
+    public List<EquipmentRental> getRentedEquipment() {
+        return Collections.unmodifiableList(rentedEquipment);
+    }
+
+    public double getTotalFee() {
+        return totalFee;
+    }
+
+    public Payment getPayment() {
+        return payment;
+    }
+
+    @Override
+    public String toString() {
+        return "Booking #" + bookingId + " | " + court.getCourtName()
+                + " | " + bookingDate + " " + startTime + "-" + endTime
+                + " | " + totalFee + " EGP | " + status;
     }
 }

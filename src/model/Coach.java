@@ -4,8 +4,9 @@ public class Coach extends User {
     private String specialization;
     private int experienceYears;
 
-    public Coach(int userId, String name, String email, String password, String specialization, int experienceYears) {
-        super(userId, name, email, password, Role.COACH);
+    public Coach(int userId, String fullName, String email, String phone,
+            String rawPassword, String specialization, int experienceYears) {
+        super(userId, fullName, email, phone, rawPassword, Role.COACH);
         this.specialization = specialization;
         this.experienceYears = experienceYears;
     }
@@ -14,12 +15,26 @@ public class Coach extends User {
         return specialization;
     }
 
+    public void setSpecialization(String specialization) {
+        this.specialization = specialization;
+    }
+
     public int getExperienceYears() {
         return experienceYears;
     }
 
+    public void setExperienceYears(int experienceYears) {
+        this.experienceYears = experienceYears;
+    }
+
     @Override
     public String getUserSummary() {
-        return "Coach: " + name + " | Sport: " + specialization + " (" + experienceYears + " yrs)";
+        return "[COACH] " + fullName + " | Dept: " + specialization
+                + " | Exp: " + experienceYears + " yrs | Email: " + email + " | Phone: " + phone;
+    }
+
+    @Override
+    public String toString() {
+        return fullName + " (" + specialization + ")";
     }
 }
